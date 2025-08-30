@@ -13,7 +13,7 @@
           "conditions": [
             {
               "id": "12dbe80e-d59e-4829-8267-0ec1b0a4c872",
-              "leftValue": "={{ $('6. Wait for Approval').item.json.body.status }}",
+              "leftValue": "={{ $('6. Wait for Approval').item.json.status }}",
               "rightValue": "approve",
               "operator": {
                 "type": "string",
@@ -211,7 +211,7 @@
                   {
                     "text": "NO",
                     "additionalFields": {
-                      "callback_data": "=REJECT :{{$executionId}}"
+                      "callback_data": "=reject:{{$executionId}}"
                     }
                   }
                 ]
@@ -356,7 +356,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Get the data sent by the Telegram trigger\nconst callbackQuery = items[0].json.callback_query;\nconst callbackData = callbackQuery.data; // This string is \"approve:1090\"\n\n// --- We get the EXECUTION ID of the MAIN workflow from the input data ---\nconst parts = callbackData.split(':');\nconst status = parts[0].trim(); // Use trim() to remove extra spaces\nconst executionIdToResume = parts[1].trim(); \n\n// This is the correct base URL for YOUR Wait node\nconst webhookBaseUrl = `https://german.runflare.run/webhook-waiting`;\n\n// --- We build the correct URL manually ---\nconst webhookUrl = `${webhookBaseUrl}/${executionIdToResume}`;\n\n// Get the caption from the Telegram message\nconst caption = callbackQuery.message.caption;\n\n// Return the correctly built URL and other data\nreturn [\n  {\n    json: {\n      webhookUrl: webhookUrl,\n      status: status,\n      caption: caption,\n      inputData: items[0].json\n    }\n  }\n];"
+        "jsCode": "// Get the data sent by the Telegram trigger\nconst callbackQuery = items[0].json.callback_query;\nconst callbackData = callbackQuery.data; // This string is \"approve:1090\"\n\n// --- We get the EXECUTION ID of the MAIN workflow from the input data ---\nconst parts = callbackData.split(':');\nconst status = parts[0].trim(); // Use trim() to remove extra spaces\nconst executionIdToResume = parts[1].trim(); \n\n// Use environment variable or workflow parameter for webhook URL\nconst webhookBaseUrl = process.env.WEBHOOK_BASE_URL || `https://german.runflare.run/webhook-waiting`;\n\n// --- We build the correct URL manually ---\nconst webhookUrl = `${webhookBaseUrl}/${executionIdToResume}`;\n\n// Get the caption from the Telegram message\nconst caption = callbackQuery.message.caption;\n\n// Return the correctly built URL and other data\nreturn [\n  {\n    json: {\n      webhookUrl: webhookUrl,\n      status: status,\n      caption: caption,\n      inputData: items[0].json\n    }\n  }\n];"
       },
       "id": "0f3f0347-731f-4031-b1b1-9c86c08ae1c9",
       "name": "Extract Data & Build URL",
