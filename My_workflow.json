@@ -1,0 +1,946 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "894a83bd-0d99-4f18-8a25-07dfea30a3a2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "person": "_8DSBnnGnS",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "e9b75d94-5244-42eb-8314-a25faa085556",
+      "name": "LinkedIn",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "oCikUkLJ9OefWgR9",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "-1002993986198",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -220,
+        20
+      ],
+      "id": "f0637830-e2a1-46cb-9912-ff533eca34b7",
+      "name": "Telegram",
+      "webhookId": "3ae58ef4-2f6c-4a40-bcb6-e57891c6ee4e",
+      "credentials": {
+        "telegramApi": {
+          "id": "swVIENxz9frSiSDr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "12dbe80e-d59e-4829-8267-0ec1b0a4c872",
+              "leftValue": "={{ $('6. Wait for Approval').item.json.body.status }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -520,
+        -140
+      ],
+      "id": "502843e9-302f-488b-8eb8-fd1a3abaf5ab",
+      "name": "7. If Approved?"
+    },
+    {
+      "parameters": {
+        "person": "lLM77ZamMl",
+        "text": "={{ $('8a. Unescape Edited Caption').item.json.finalCaption }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {
+          "title": "={{ $('8a. Unescape Edited Caption').item.json.finalTitle }}",
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "06a4af3a-5a73-4164-bb1e-390eb541ae60",
+      "name": "9. Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -220
+      ],
+      "retryOnFail": true,
+      "retryOnFailOptions": {
+        "retries": 2
+      },
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "oCikUkLJ9OefWgR9",
+          "name": "LinkedIn account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=-1002993986198",
+        "text": "✅ Post successfully published to LinkedIn!",
+        "additionalFields": {}
+      },
+      "id": "29fb98c8-480f-401b-90ab-37fbd940b8fc",
+      "name": "10. Notify Success",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        -220
+      ],
+      "webhookId": "1982384a-b0ef-4e5d-b0e1-c05c82b9bf02",
+      "credentials": {
+        "telegramApi": {
+          "id": "swVIENxz9frSiSDr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const resumeData = $('6. Wait for Approval').item.json.body;\n\n// The edited caption from Telegram (after user edit) is received.\nconst editedCaption = resumeData.caption;\n\n// Split the caption into title and body. The first line is the title.\nconst captionParts = editedCaption.split('\\n');\nconst finalTitle = captionParts.shift(); // First line is title\nconst finalBody = captionParts.join('\\n').trim(); // The rest is body\n\n// We need to unescape markdown characters that we escaped before sending to Telegram\nconst unescapeMarkdown = (text) => {\n  if (!text) return '';\n  return text.replace(/\\\\([_*\\[\\]()~`>#+\\-=|{}.!])/g, '$1');\n};\n\n\n// Create a new item for the LinkedIn node.\n// We specifically take the binary data from the ORIGINAL image generation step.\nconst originalImageNode = $('2a. (Parallel) Generate Image');\n\nconst newItem = {\n  json: {\n    finalTitle: unescapeMarkdown(finalTitle),\n    finalCaption: unescapeMarkdown(finalBody),\n  },\n  binary: originalImageNode.item.binary\n};\n\nreturn [newItem];"
+      },
+      "id": "a76a99ec-e304-4a71-ab98-b13deeb8c80e",
+      "name": "8a. Unescape Edited Caption",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -2120,
+        -600
+      ],
+      "id": "648bac44-7c7c-46e8-a90e-343354a4fb71",
+      "name": "1. Generate Post Idea",
+      "retryOnFail": true,
+      "retryOnFailOptions": {
+        "retries": 1
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -2140,
+        -20
+      ],
+      "id": "5473705c-5ef7-489e-9789-fd3dbb1d58df",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "mDMuPr2InEKH8Qug",
+          "name": "OpenAi gpt4mini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "={{ $json.output.imageDescription }}",
+        "options": {
+          "returnImageUrls": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -1820,
+        -1000
+      ],
+      "id": "7410071d-54f3-4311-a7ee-6addf74bcbdb",
+      "name": "2a. (Parallel) Generate Image",
+      "retryOnFail": true,
+      "retryOnFailOptions": {
+        "retries": 1
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "yvraiIz0ViGjZthC",
+          "name": "OpenAi dalle3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Content Researcher Assistant for Arta Tarabar Group.\n\nCreate a professional LinkedIn post (max 4 short paragraphs) based on the following:\n\nTitle:  {{ $json.output.title }}\n\nRationale: {{ $json.output.rationale }}\nHook: {{ $json.output.hook }}\n\nStyle:\n- Professional, confident, approachable\n- No fluff, no buzzwords\n- Highlight regional expertise (Afghanistan, Pakistan, CIS, Dubai)\n- End with a thought-provoking takeaway or question\n- Include hashtags at the end\n- it should be less than 900 caracters\n- At the very end, add: \" artatarabar.com | artacargo.ae\nIMPORTANT: The entire post must be under 900 characters.\n\nOutput: Only the LinkedIn post title and text in a same text. Do not include any headings, explanations, or extra text.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -1640,
+        -40
+      ],
+      "id": "c29c9d3d-9ceb-4d0b-90e4-ff3481102e75",
+      "name": "2b. (Parallel) Write Post",
+      "retryOnFail": true,
+      "retryOnFailOptions": {
+        "retries": 1
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "=-1002993986198",
+        "binaryData": true,
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "YES",
+                    "additionalFields": {
+                      "callback_data": "=approve:{{$executionId}}"
+                    }
+                  },
+                  {
+                    "text": "NO",
+                    "additionalFields": {
+                      "callback_data": "=REJECT :{{$executionId}}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $json.caption }}",
+          "parse_mode": "MarkdownV2"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -880,
+        -140
+      ],
+      "id": "44fec996-b43c-42c2-8aec-27ec50ff72bf",
+      "name": "5. Send for Approval",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "webhookId": "817a71a0-c065-4df0-885a-3ebd5e520a38",
+      "credentials": {
+        "telegramApi": {
+          "id": "swVIENxz9frSiSDr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// This function escapes characters for Telegram's MarkdownV2 parser.\nconst escapeMarkdown = (text) => {\n  if (!text) return '';\n  // The characters to escape are: _ * [ ] ( ) ~ ` > # + - = | { } . !\n  return text.replace(/([_*\\[\\]()~`>#+\\-=|{}.!])/g, '\\\\$1');\n};\n\n// Get the title and post content from the previous node (Merge Content)\n// The merge node combines inputs, so we access them by their index.\nconst title = items[0].json.title;\nconst postText = items[0].json.text;\n\n// Combine title and text to create the final caption.\nconst combinedCaption = `*${escapeMarkdown(title)}*\\n\\n${escapeMarkdown(postText)}`;\n\n// Return the caption in the format expected by the next node.\nreturn [{\n  json: {\n    caption: combinedCaption\n  }\n}];"
+      },
+      "id": "b19a9b52-0541-4437-9076-e8ea431f29db",
+      "name": "4. Escape Caption for Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1300,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13ffVw2IcDuemSQyGnsjfpCIQJAjD-IzOk5pOHtAa36M",
+          "mode": "list",
+          "cachedResultName": "select prompt linkdin"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "c95d37e8-a23f-43b5-9798-4900f672f9bb",
+      "name": "Get Prompts from Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.1,
+      "position": [
+        -2460,
+        -220
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ODEGlmIKm8cW81WF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const activePrompts = items.filter(item => item.json.status === 'active');\nif (activePrompts.length === 0) {\n  return []; // Stop workflow if no active prompts\n}\nconst randomIndex = Math.floor(Math.random() * activePrompts.length);\nconst selectedPrompt = activePrompts[randomIndex].json.prompt_text;\nreturn [{ json: { selectedPrompt } }];"
+      },
+      "id": "bde25884-fe4d-4abb-aa3e-351cde4211ec",
+      "name": "Select Random Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2300,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "includeUnpaired": true
+        }
+      },
+      "id": "73663fb5-4656-4dfc-9890-b22448ecb968",
+      "name": "3. Merge Content",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1100,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e7b400e3-3778-4195-8d64-141a770044b9",
+      "name": "End (Rejected)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.webhookUrl }}",
+        "options": {}
+      },
+      "id": "e9770d8e-8cfe-465d-a028-6cff08e3cf18",
+      "name": "Resume Main Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -800,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the data sent by the Telegram trigger\nconst callbackQuery = items[0].json.callback_query;\nconst callbackData = callbackQuery.data; // This string is \"approve:1090\"\n\n// --- We get the EXECUTION ID of the MAIN workflow from the input data ---\nconst parts = callbackData.split(':');\nconst status = parts[0].trim(); // Use trim() to remove extra spaces\nconst executionIdToResume = parts[1].trim(); \n\n// This is the correct base URL for YOUR Wait node\nconst webhookBaseUrl = `https://german.runflare.run/webhook-waiting`;\n\n// --- We build the correct URL manually ---\nconst webhookUrl = `${webhookBaseUrl}/${executionIdToResume}`;\n\n// Get the caption from the Telegram message\nconst caption = callbackQuery.message.caption;\n\n// Return the correctly built URL and other data\nreturn [\n  {\n    json: {\n      webhookUrl: webhookUrl,\n      status: status,\n      caption: caption,\n      inputData: items[0].json\n    }\n  }\n];"
+      },
+      "id": "cd682d43-ee00-46e0-b524-85f9ed71928f",
+      "name": "Extract Data & Build URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1020,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -700,
+        -140
+      ],
+      "id": "b0db4e94-115b-424f-8ab3-76ccae931393",
+      "name": "6. Wait for Approval",
+      "webhookId": "a29447fb-ea9e-4fff-bd89-36742ba8f27a"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {
+          "keepSource": "binary"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1260,
+        -300
+      ],
+      "id": "b4c54691-2193-4c20-8f7e-46cea431f936",
+      "name": "Extract Image from File"
+    },
+    {
+      "parameters": {},
+      "id": "31354045-3ee4-4cc5-9496-acaa91e35db0",
+      "name": "⚠️ Global Error Handler",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "=-1002993986198",
+        "text": "=❌ **Workflow Failed**\n\n**Workflow:** {{$json.execution.workflow.name}}\n**Node:** {{$json.execution.error.node.name}}\n**Error:** `{{$json.execution.error.message}}`\n\n[Open Execution]({{$json.execution.url}})",
+        "additionalFields": {
+          "parse_mode": "MarkdownV2"
+        }
+      },
+      "id": "93c5ff74-dcf6-4aac-a2ae-413969e92a83",
+      "name": "Notify Error on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -260,
+        -640
+      ],
+      "webhookId": "5e74225b-8656-44b1-9b03-06799532095d",
+      "credentials": {
+        "telegramApi": {
+          "id": "swVIENxz9frSiSDr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13ffVw2IcDuemSQyGnsjfpCIQJAjD-IzOk5pOHtAa36M",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1807486288,
+          "mode": "list",
+          "cachedResultName": "error",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13ffVw2IcDuemSQyGnsjfpCIQJAjD-IzOk5pOHtAa36M/edit#gid=1807486288"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ok",
+              "displayName": "ok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ebe8ffd8-94a3-44ad-8cae-225953bfe3f0",
+      "name": "Log Error to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.1,
+      "position": [
+        -40,
+        -640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ODEGlmIKm8cW81WF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://picsum.photos/1024/1024",
+        "options": {}
+      },
+      "id": "b2064a99-778e-483d-bef6-6ee805c09c09",
+      "name": "2a-1. Get Placeholder Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2060,
+        -1020
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1640,
+        200
+      ],
+      "id": "cea3f451-1934-4308-9683-d9d36400e4d7",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "mDMuPr2InEKH8Qug",
+          "name": "OpenAi gpt4mini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -2700,
+        -220
+      ],
+      "id": "ab96442e-263d-4698-ae6c-af5be438cf05",
+      "name": "When chat message received",
+      "webhookId": "5b389f84-d098-4441-b151-8e211bc3c07b"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data[0].url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer aa-HO2yXx0mn6vq1OqfMoiNtyAHxYOmnuTuZ7eGFaCo2NWl8jUD"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1420,
+        -300
+      ],
+      "id": "57e1cf93-1e0f-4701-bb1b-8c77d48f825d",
+      "name": "2a-2. Download Image from URL"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.avalai.ir/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer aa-HO2yXx0mn6vq1OqfMoiNtyAHxYOmnuTuZ7eGFaCo2NWl8jUD"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"stability.sd3-5-large-v1:0\",\n  \"prompt\": \"{{ $('1. Generate Post Idea').item.json.output.imageDescription }}\",\n  \"negative_prompt\": \"blurry, low quality, distorted, bad anatomy, ugly, watermark, signature\",\n  \"size\": \"1024x1024\",\n  \"seed\": {{ Math.floor(Math.random() * 1000000) }},\n  \"mode\": \"text-to-image\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1600,
+        -300
+      ],
+      "id": "c0614412-da14-464b-a80e-c97003b3cf2e",
+      "name": "2a. Generate Image"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "inline_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1220,
+        180
+      ],
+      "id": "85f976d1-4f39-4529-8ad7-5998fd512e5b",
+      "name": "Telegram Trigger",
+      "webhookId": "18b28c15-45e1-4f03-8893-f40f8bc8f1ec",
+      "credentials": {
+        "telegramApi": {
+          "id": "swVIENxz9frSiSDr",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -2100,
+        -240
+      ],
+      "id": "010a151a-cbe0-4467-b767-5e88ffd52376",
+      "name": "1. Generate Post Idea1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. If Approved?": {
+      "main": [
+        [
+          {
+            "node": "8a. Unescape Edited Caption",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "End (Rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "10. Notify Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8a. Unescape Edited Caption": {
+      "main": [
+        [
+          {
+            "node": "9. Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2b. (Parallel) Write Post": {
+      "main": [
+        [
+          {
+            "node": "4. Escape Caption for Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Send for Approval": {
+      "main": [
+        [
+          {
+            "node": "6. Wait for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Escape Caption for Telegram": {
+      "main": [
+        [
+          {
+            "node": "3. Merge Content",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get Prompts from Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Select Random Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Merge Content": {
+      "main": [
+        [
+          {
+            "node": "5. Send for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Data & Build URL": {
+      "main": [
+        [
+          {
+            "node": "Resume Main Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Wait for Approval": {
+      "main": [
+        [
+          {
+            "node": "7. If Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image from File": {
+      "main": [
+        [
+          {
+            "node": "3. Merge Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚠️ Global Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Notify Error on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Error on Telegram": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "2b. (Parallel) Write Post",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get Prompts from Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2a. Generate Image": {
+      "main": [
+        [
+          {
+            "node": "2a-2. Download Image from URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2a-2. Download Image from URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Image from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Data & Build URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "1. Generate Post Idea1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Random Prompt": {
+      "main": [
+        [
+          {
+            "node": "1. Generate Post Idea1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Generate Post Idea1": {
+      "main": [
+        [
+          {
+            "node": "2a. Generate Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "2b. (Parallel) Write Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c7870685-c3f7-4c3b-8be1-52e4d075a410",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "da72d1755b1375929995a310a73f89eebca6b2e734fc9a176e918b669771ab5c"
+  },
+  "id": "Y8oTtLrLiBfVDbC7",
+  "tags": []
+}
